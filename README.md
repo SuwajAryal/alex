@@ -33,3 +33,21 @@ You can load both keys and choose the provider before each call. Keys entered in
 Choose **End and save call** to keep a compressed recording and timestamped transcript. Reopen the call from **Practice history** and select a transcript turn to replay that excerpt. Older recordings have approximate timestamps.
 
 Your chosen provider processes call audio and transcription. Gemini receives the materials used for sheet reading, clip analysis, or IELTS feedback. Alex saves practice history in the local `history/` folder, which Git ignores.
+
+
+## Share your hosted Alex
+
+1. Start Alex and load your API keys in **Voice setup** on your local dashboard at `http://127.0.0.1:8766/`. You can also supply `GEMINI_API_KEY` and `OPENAI_API_KEY` as server environment variables.
+2. Point your HTTPS reverse proxy or tunnel at the guest listener, `http://127.0.0.1:8767`. Preserve the original public `Host` header. The browser needs HTTPS for microphone access. Keep the launcher and your proxy or tunnel running.
+3. Open **Share Alex** on your local dashboard. Enter your public address, for example `https://alex.example.com`, and select **Create sharing link**.
+4. Select **Copy link** and send the invitation to your visitors. They open it, allow microphone access, and use the available practice modes with your API allowance.
+
+Each visitor gets a signed browser cookie and a separate practice history. Visitors can replay their own recordings and get feedback. Your existing history stays on the local dashboard. Other visitors' transcripts, recordings, feedback and conversation context are isolated by the server. Sharing a browser profile shares that profile's visitor history. Clearing cookies or using a different browser starts a separate history.
+
+The host controls API keys. Visitors receive provider connection credentials required for voice calls, while your permanent API keys stay on the server. Gemini is required for uploaded question sheets, clip preparation and generated feedback. Anyone holding the invitation can use your configured API allowance. **Replace link and sign out visitors** invalidates the previous link and visitor cookies. **Turn off sharing** blocks guest access. Existing provider voice connections can continue until they disconnect.
+
+The local dashboard listens only on loopback. Forward public traffic exclusively to the guest port. For hosting where the proxy is on a different machine or in another container, set `HOST=0.0.0.0` for the guest listener. `PORT` changes the local dashboard port and `PUBLIC_PORT` changes the guest port. Use separate ports. The local dashboard remains accessible from the host machine or through a private SSH port forward.
+
+Keep the `history/` directory on persistent storage. It contains recordings, visitor histories, and `.sharing.json`, which holds the invitation and cookie signing secret. API keys entered in Voice setup must be reloaded after restarting Alex.
+
+Run the sharing privacy checks with `node --test sharing.test.mjs`. They use a temporary copy and make no paid API calls.

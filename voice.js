@@ -39,6 +39,7 @@ let activeCall;
 let pendingSave;
 let pendingNotice = '';
 let configured = {};
+let isOwner = false;
 
 function canStart() {
   return configured[provider.value] && !pendingSave && navigator.mediaDevices?.getUserMedia &&
@@ -818,12 +819,12 @@ function showSetup() {
   const name = provider.value === 'openai' ? 'OpenAI' : 'Gemini';
   document.querySelector('#key-label').textContent = name + ' API key';
   document.querySelector('#key').value = '';
-  document.querySelector('#fallback').hidden = Boolean(configured[provider.value]);
+  document.querySelector('#fallback').hidden = !isOwner || Boolean(configured[provider.value]);
   start.disabled = !canStart();
   if (activeCall || pendingSave) return;
   setup.open = !configured[provider.value];
   status.textContent = !configured[provider.value]
-    ? 'Load a ' + name + ' key in Voice setup. Saved calls are available any time.'
+    ? isOwner ? 'Load a ' + name + ' key in Voice setup. Saved calls are available any time.' : 'Your host needs to enable ' + name + '. Choose another provider or try again later.'
     : canStart()
       ? 'Choose a practice mode and start your call.'
       : 'Open Alex in a current version of Chrome, Edge, or Firefox to use your microphone.';
@@ -836,8 +837,18 @@ async function checkSetup() {
   try {
     const response = await fetch('/status');
     if (!response.ok) throw new Error();
-    configured = (await response.json()).configured;
+    const state = await response.json();
+    configured = state.configured;
+    isOwner = state.owner;
+    setup.hidden = !isOwner;
+    document.querySelector('#sharing').hidden = !isOwner;
+    document.querySelector('#guest-note').hidden = isOwner;
+    if (!configured[provider.value]) {
+      const available = [...provider.options].find(option => configured[option.value]);
+      if (available) provider.value = available.value;
+    }
     showSetup();
+    if (isOwner) await loadSharing();
   } catch {
     status.textContent = 'Alex could not connect to the local launcher. Restart it and reload this page.';
   }
@@ -857,6 +868,58 @@ document.querySelector('#key-form').addEventListener('submit', async event => {
     status.textContent = error.message;
   } finally {
     button.disabled = false;
+  }
+});
+
+const sharingForm = document.querySelector('#sharing-form');
+const sharingAddress = document.querySelector('#public-address');
+const sharingStatus = document.querySelector('#share-status');
+const sharingLink = document.querySelector('#share-link');
+
+function showSharing(info) {
+  sharingAddress.value = info.origin;
+  sharingLink.textContent = info.link;
+  if (info.link) sharingLink.href = info.link;
+  else sharingLink.removeAttribute('href');
+  sharingLink.hidden = !info.link;
+  for (const id of ['copy-share', 'rotate-share', 'disable-share']) document.getElementById(id).hidden = !info.link;
+}
+
+async function loadSharing() {
+  const response = await fetch('/sharing');
+  if (response.ok) showSharing(await response.json());
+}
+
+async function saveSharing(origin, rotate = false) {
+  const buttons = document.querySelectorAll('#sharing button');
+  buttons.forEach(button => { button.disabled = true; });
+  try {
+    const response = await fetch('/sharing', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ origin, rotate }),
+    });
+    if (!response.ok) throw new Error(await response.text());
+    const info = await response.json();
+    showSharing(info);
+    sharingStatus.textContent = info.link ? 'Link ready. Keep Alex and your HTTPS connection running.' : 'Sharing is off.';
+  } catch (error) {
+    sharingStatus.textContent = error.message;
+  } finally {
+    buttons.forEach(button => { button.disabled = false; });
+  }
+}
+
+sharingForm.addEventListener('submit', event => {
+  event.preventDefault();
+  saveSharing(sharingAddress.value.trim());
+});
+document.querySelector('#rotate-share').addEventListener('click', () => saveSharing(sharingAddress.value.trim(), true));
+document.querySelector('#disable-share').addEventListener('click', () => saveSharing('', true));
+document.querySelector('#copy-share').addEventListener('click', async () => {
+  try {
+    await navigator.clipboard.writeText(sharingLink.href);
+    sharingStatus.textContent = 'Invitation link copied.';
+  } catch {
+    sharingStatus.textContent = 'Select the invitation link above and copy it.';
   }
 });
 

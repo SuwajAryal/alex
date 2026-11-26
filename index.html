@@ -210,7 +210,22 @@
     <a class="fallback" id="fallback" href="https://chatgpt.com/" target="_blank" rel="noopener" hidden>Open ChatGPT Voice</a>
     <p id="status" role="status">Checking voice setup…</p>
     <p class="privacy">Your selected provider processes audio and transcription. Casual chat uses your call limit. IELTS mock uses the exam timers. Provider quotas and billing still apply.</p>
-    <details id="setup">
+    <p id="guest-note" class="privacy" hidden>Your host provides voice access. Saved calls belong to this browser. The host stores recordings on their server.</p>
+    <details id="sharing" hidden>
+      <summary>Share Alex</summary>
+      <p class="privacy">Connect your server to a public HTTPS address, then enter it below. Visitors use your loaded API keys and have their own practice history. Anyone with the invitation link can use your API allowance.</p>
+      <form id="sharing-form">
+        <label for="public-address">Public HTTPS address</label>
+        <input id="public-address" type="url" placeholder="https://alex.example.com" style="width:100%;padding:9px;margin:8px 0" required>
+        <button type="submit">Create sharing link</button>
+      </form>
+      <p><a id="share-link" hidden></a></p>
+      <button id="copy-share" type="button" hidden>Copy link</button>
+      <button id="rotate-share" type="button" hidden>Replace link and sign out visitors</button>
+      <button id="disable-share" type="button" hidden>Turn off sharing</button>
+      <p id="share-status" class="privacy" role="status"></p>
+    </details>
+    <details id="setup" hidden>
       <summary>Voice setup</summary>
       <p>Use a Gemini key from a <strong>Free Tier</strong> project with billing disabled for free calls. OpenAI Realtime Mini requires API billing. Keys stay in memory for this run.</p>
       <form id="key-form" autocomplete="off">
