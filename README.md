@@ -4,6 +4,10 @@ Alex is a downloadable voice practice app for English conversation and IELTS Spe
 
 **[Download Alex for Windows (ZIP)](https://codeload.github.com/SuwajAryal/alex/zip/refs/heads/main)**
 
+![Alex dashboard with conversation, mock interview, and clip discussion modes](docs/previews/alex.jpg)
+
+*Alex’s local dashboard before connecting a voice provider.*
+
 ## Quick start
 
 1. Install [Node.js LTS](https://nodejs.org/en/download/) (22 or newer). You do not need to install any project packages.
